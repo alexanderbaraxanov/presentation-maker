@@ -5,8 +5,8 @@ import {
   addEditorChangeHandler, 
   getState, 
   setInitialState, 
-} from '../../src/editor.js'
-import { createTestPresentation } from '../../src/data.js'
+} from './editor.js'
+import { createTestPresentation } from './data.js'
 import { PresentationProvider } from './components/presentationProvider/presentationProvider.tsx'
 
 const initialData = createTestPresentation();

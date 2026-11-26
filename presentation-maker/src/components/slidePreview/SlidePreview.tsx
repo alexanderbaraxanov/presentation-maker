@@ -2,7 +2,7 @@ import styles from "./SlidePreview.module.css"
 import type { Slide } from "../../../../src/types/slide";
 import { SlideObj } from "../slideObject/SlideObject";
 import { useDnd } from "../../hooks/useDnd/useDnd";
-import { dispatch } from "../../../../src/editor";
+import { dispatch } from "../../editor.ts";
 import { useResize } from "../../hooks/useResize/useResize";
 import { resizeObjectPresentation, moveObjectPresentation } from "../../../../src/functions/objects";
 
