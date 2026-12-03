@@ -7,7 +7,11 @@ type Slide = {
     background: Background;
 } 
 
-type Background = ColorBackground | GradientBackground | ImageBackground | null
+type Background = ColorBackground | GradientBackground | ImageBackground | NoneBackground | null
+
+type NoneBackground = {
+    type: 'none';
+}
 
 type ColorBackground = {
     type: 'color';
@@ -18,7 +22,10 @@ type GradientBackground = {
     type: 'gradient';
     colors: string[];
     angle?: number;
+    gradientType?: GradientType;
 }
+
+type GradientType = "linear" | "radial";
 
 type ImageBackground = {
     type: 'image';
@@ -28,5 +35,6 @@ type ImageBackground = {
 export type { 
     Slide, 
     Background, 
-    SlideObject 
+    SlideObject,
+    GradientType
 };

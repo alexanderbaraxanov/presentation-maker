@@ -1,6 +1,6 @@
 import { createContext, useEffect, useState, type ReactNode } from "react";
-import { addEditorChangeHandler, getState } from "../../../../src/editor";
-import type { Presentation } from "../../../../src/types/presentation";
+import { addEditorChangeHandler, getState } from "../../editor";
+import type { Presentation } from "../../types/presentation";
 
 type UiPresentation = {
     presentation: Presentation | null,

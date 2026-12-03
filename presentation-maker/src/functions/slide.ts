@@ -1,5 +1,5 @@
 import type { Presentation } from "../types/presentation.ts";
-import type { Slide, Background } from "../types/slide.ts"; 
+import type { Slide, Background, GradientType } from "../types/slide.ts"; 
 
 function createDefaultSlide(id: string, slideName: string): Slide {
   return {
@@ -68,6 +68,65 @@ function setSlideBackground(slide: Slide, background: Background): Slide {
         background: background,
     }
 }
+function updateSlideById(
+    presentation: Presentation,
+    slideId: string,
+    updater: (slide: Slide) => Slide
+): Presentation {
+    return {
+        ...presentation,
+        slides: presentation.slides.map((slide) =>
+            slide.id === slideId ? updater(slide) : slide
+        ),
+    };
+}
+
+function setSlideBackgroundColor(
+    presentation: Presentation,
+    param: { slideId: string; color: string }
+): Presentation {
+    return updateSlideById(presentation, param.slideId, (slide) =>
+        setSlideBackground(slide, { type: "color", color: param.color })
+    );
+}
+
+function setSlideBackgroundImage(
+    presentation: Presentation,
+    param: { slideId: string; src: string }
+): Presentation {
+    return updateSlideById(presentation, param.slideId, (slide) =>
+        setSlideBackground(slide, { type: "image", src: param.src })
+    );
+}
+
+function setSlideBackgroundGradient(
+    presentation: Presentation,
+    param: {
+        slideId: string;
+        gradientType: GradientType;
+        colors: [string, string];
+        angle: number;
+    }
+): Presentation {
+    const normalizedAngle = ((param.angle % 360) + 360) % 360;
+    return updateSlideById(presentation, param.slideId, (slide) =>
+        setSlideBackground(slide, {
+            type: "gradient",
+            gradientType: param.gradientType,
+            colors: param.colors,
+            angle: normalizedAngle,
+        })
+    );
+}
+
+function clearSlideBackground(
+    presentation: Presentation,
+    param: { slideId: string }
+): Presentation {
+    return updateSlideById(presentation, param.slideId, (slide) =>
+        setSlideBackground(slide, { type: "none" })
+    );
+}
 
 export {
     createDefaultSlide,
@@ -76,4 +135,8 @@ export {
     moveSlide,
     duplicateSlide,
     setSlideBackground,
-}
+    setSlideBackgroundColor,
+    setSlideBackgroundImage,
+    setSlideBackgroundGradient,
+    clearSlideBackground,
+};

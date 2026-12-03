@@ -1,85 +1,98 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { SlideObject } from "../../../../src/types/objects";
+import { useRef } from "react";
+import type { SlideObject } from "../../types/objects";
+import { generateId } from "../../functions/generateId";
+import { useMouseDrag } from "../useMouseDrag/useMouseDrag";
 
-function useDnd(slideId: string | undefined, selectedIds: string[], objects: SlideObject[], onMove: (id: string, x: number, y: number) => void) {
+type Move = { id: string; x: number; y: number };
 
-    const [isDragging, setIsDragging] = useState<boolean>(false);
+type DragData = {
+    startX: number;
+    startY: number;
+    initialPositions: Map<string, { x: number; y: number }>;
+    sessionKey: string;
+};
+
+function useDnd(
+    slideId: string | undefined,
+    selectedIds: string[],
+    objects: SlideObject[],
+    zoom: number,
+    onDragMove: (moves: Move[]) => void,
+    onDragEnd: (moves: Move[], mergeKey: string) => void
+) {
     const slide = useRef<HTMLDivElement | null>(null);
-    const dragRef = useRef<{
-        startX: number;
-        startY: number;
-        initialPositions: Map<string, { x: number; y: number }>;
-    } | null>(null);
+    const lastMovesRef = useRef<Move[]>([]);
 
-    const handlerMouseDown = (event: React.MouseEvent, objectId: string) => {
-        if (!selectedIds.includes(objectId)) return;
+    const calcMoves = (clientX: number, clientY: number, data: DragData): Move[] => {
+        const currSlide = slide.current;
+        if (!currSlide) return [];
+
+        const rect = currSlide.getBoundingClientRect();
+        const currentZoom = zoom || 1;
+        const dx = (clientX - rect.left) / currentZoom - data.startX;
+        const dy = (clientY - rect.top) / currentZoom - data.startY;
+
+        const moves: Move[] = [];
+        data.initialPositions.forEach((pos, id) => {
+            moves.push({ id, x: pos.x + dx, y: pos.y + dy });
+        });
+        return moves;
+    };
+
+    const drag = useMouseDrag<DragData>(slideId, {
+        onMove: (e, data) => {
+            const moves = calcMoves(e.clientX, e.clientY, data);
+            lastMovesRef.current = moves;
+            onDragMove(moves);
+        },
+        onEnd: (data, moved) => {
+            if (moved && lastMovesRef.current.length > 0) {
+                onDragEnd(lastMovesRef.current, data.sessionKey);
+            }
+            lastMovesRef.current = [];
+        },
+    });
+
+    const handlerMouseDown = (e: React.MouseEvent, objectId: string) => {
+        if (e.button !== 0) return;
+        if ((e.target as HTMLElement | null)?.closest('[data-resize-handle="true"]')) return;
 
         const currSlide = slide.current;
         if (!currSlide) return;
-        
+
         const rect = currSlide.getBoundingClientRect();
+        const currentZoom = zoom || 1;
+        const startX = (e.clientX - rect.left) / currentZoom;
+        const startY = (e.clientY - rect.top) / currentZoom;
 
-        const startX = event.clientX - rect.left;
-        const startY = event.clientY - rect.top;
-
+        const targetIds = new Set(selectedIds.includes(objectId) ? selectedIds : [objectId]);
         const initialPositions = new Map<string, { x: number; y: number }>();
-        objects.forEach(obj => {
-            if (selectedIds.includes(obj.id)) {
-                initialPositions.set(obj.id, { x: obj.parametersObject.locationObject.x, y: obj.parametersObject.locationObject.y });
+
+        objects.forEach((obj) => {
+            if (targetIds.has(obj.id)) {
+                initialPositions.set(obj.id, {
+                    x: obj.parametersObject.locationObject.x,
+                    y: obj.parametersObject.locationObject.y,
+                });
             }
         });
 
-        dragRef.current = {
+        if (initialPositions.size === 0) return;
+
+        lastMovesRef.current = [];
+        drag.start(e, {
             startX,
             startY,
             initialPositions,
-        };
-
-        setIsDragging(true);
+            sessionKey: `drag:${generateId()}`,
+        });
     };
 
-    useLayoutEffect(() => {
-        if (!isDragging) return;
-
-        const handlerMouseMove = (event: MouseEvent) => {
-            if (!dragRef.current || !slide.current) return;
-            const rect = slide.current.getBoundingClientRect();
-
-            const currentX = event.clientX - rect.left;
-            const currentY = event.clientY - rect.top;
-
-            const dx = currentX - dragRef.current.startX;
-            const dy = currentY - dragRef.current.startY;
-
-            dragRef.current.initialPositions.forEach((pos, id) => {
-                onMove(id, pos.x + dx, pos.y + dy);
-            });
-        };
-
-        const handlerMouseUp = () => {
-            setIsDragging(false);
-            dragRef.current = null;
-        };
-
-        document.addEventListener("mousemove", handlerMouseMove);
-        document.addEventListener("mouseup", handlerMouseUp);
-
-        return () => {
-            document.removeEventListener("mousemove", handlerMouseMove);
-            document.removeEventListener("mouseup", handlerMouseUp);
-        };
-    }, [isDragging, onMove]);
-
-    useEffect(() => {
-        setIsDragging(false);
-        dragRef.current = null;
-    }, [slideId]);
-
     return {
-        slide,           
+        slide,
         handlerMouseDown,
-        isDragging,   
+        isDragging: drag.isActive,
     };
 }
 
-export {useDnd}
+export { useDnd };

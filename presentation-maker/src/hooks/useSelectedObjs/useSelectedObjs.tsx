@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 
 function useSelection(activeSlideId: string | undefined) { //не делать опциональным 
     const [selectedObjs, setSelectedObjs] = useState<string[]>([]);
@@ -17,10 +17,10 @@ function useSelection(activeSlideId: string | undefined) { //не делать �
             setSelectedObjs([objectId]);
         }
     }
-// через шифт удаление из массива
-    const clearSelection = () => {
+
+    const clearSelection = useCallback(() => {
         setSelectedObjs([]);
-    };
+    }, []);
 
     return {
         selectedObjs,

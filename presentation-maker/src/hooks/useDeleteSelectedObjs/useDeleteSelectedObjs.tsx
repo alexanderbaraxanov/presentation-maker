@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import { removeObject } from "../../../../src/functions/objects";
-import { dispatch } from "../../../../src/editor";
+import { removeObject } from "../../functions/objects";
+import { dispatch } from "../../editor";
 
 function useDeleteSelectedObjs(slideId: string | undefined, selectedIds: string[], clearSelection: () => void) {
     useEffect(() => {

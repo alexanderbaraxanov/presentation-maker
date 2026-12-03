@@ -2,18 +2,36 @@ import type { Presentation } from './types/presentation.js';
 
 type Modifier<P = any> = (model: Presentation, params: P) => Presentation;
 
-let modifierParams: any = null;
+type DispatchOptions = {
+    mergeKey?: string;       
+    mergeWindowMs?: number;  
+};
 
-let editorChangeHandler: (() => void) | null = null;
 
 let currentPresentation: Presentation | null = null;
 let past: Presentation[] = [];
 let future: Presentation[] = [];
 
+let lastMergeKey: string | null = null;
+
+const changeHandlers = new Set<() => void>();
+
+function notifyChange(): void {
+    [...changeHandlers].forEach((handler) => handler());
+}
+
+function addEditorChangeHandler(handler: () => void): () => void {
+    changeHandlers.add(handler);
+    return () => {
+        changeHandlers.delete(handler);
+    };
+}
+
 function setInitialState(presentation: Presentation): void {
     currentPresentation = presentation;
     past = [];
     future = [];
+    lastMergeKey = null;
 }
 
 function getState(): Presentation | null {
@@ -27,21 +45,21 @@ function undo(): void {
     const previous = past[past.length - 1];
     past = past.slice(0, -1);
     currentPresentation = previous;
-    if (editorChangeHandler) {
-        editorChangeHandler();
-    }
+    lastMergeKey = null;
+
+    notifyChange();
 }
 
 function redo(): void {
     if (future.length === 0 || !currentPresentation) return;
-    
+
     past = [...past, currentPresentation];
     const next = future[0];
     future = future.slice(1);
     currentPresentation = next;
-    if (editorChangeHandler) {
-        editorChangeHandler();
-    }
+    lastMergeKey = null;
+
+    notifyChange();
 }
 
 function getCanUndo(): boolean { return past.length > 0; }
@@ -49,39 +67,32 @@ function getCanUndo(): boolean { return past.length > 0; }
 function getCanRedo(): boolean { return future.length > 0; }
 
 function getHistoryState(): { canUndo: boolean; canRedo: boolean } {
-  return {
-    canUndo: past.length > 0,
-    canRedo: future.length > 0,
-  };
+    return {
+        canUndo: past.length > 0,
+        canRedo: future.length > 0,
+    };
 }
 
-function addEditorChangeHandler(handler: () => void): void {
-    editorChangeHandler = handler;
-}
-
-function dispatch(modifier: Modifier, params: any = null): void {
+function dispatch(modifier: Modifier, params: any = null, options: DispatchOptions = {}): void {
     if (!currentPresentation) {
         console.error('State is not initialized! Call setInitialState first.');
         return;
     }
 
-    if (currentPresentation) {
-       past = [...past, currentPresentation];
-    }
+    const next = modifier(currentPresentation, params);
+
+    if (next === currentPresentation) return;
 
     future = [];
 
-    modifierParams = params;
-    currentPresentation = modifier(currentPresentation, params);
+    currentPresentation = next;
 
-    if (editorChangeHandler) {
-        editorChangeHandler();
-    }
+    notifyChange();
 }
 
-export { 
-    setInitialState, 
-    getState, 
+export {
+    setInitialState,
+    getState,
 
     undo,
     redo,
@@ -89,6 +100,8 @@ export {
     getCanRedo,
     getHistoryState,
 
-    dispatch, 
-    addEditorChangeHandler
+    dispatch,
+    addEditorChangeHandler,
 };
+
+export type { DispatchOptions };

@@ -1,0 +1,22 @@
+.propertiesSpace {
+    width: 230px;
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
+    padding-right: 10px;
+    box-sizing: border-box;
+}
+
+.propeties {
+    display: flex;
+    justify-content: center;
+    flex-wrap: nowrap;
+    flex-direction: column;
+    gap: 1.5em;
+    width: 100%;
+    height: 30%;
+    padding: 1.5em 0 1.5em 0;
+    grid-column-start: 3;
+    background: rgba(237, 223, 205, 1);
+    border-radius: 10px;
+}

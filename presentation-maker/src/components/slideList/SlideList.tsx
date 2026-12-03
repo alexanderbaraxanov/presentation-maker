@@ -3,10 +3,10 @@ import arrowRight from "../../assets/arrowRight.svg"
 import arrowLeft from "../../assets/arrowLeft.svg"
 import plus from "../../assets/plus.svg"
 import { Button } from "../button/Button"
-import { addSlide } from "../../../../src/functions/slide"
+import { addSlide } from "../../functions/slide"
 import { SlidePreview } from "../slidePreview/SlidePreview"
-import { dispatch } from "../../../../src/editor"
-import { generateId } from "../../../../src/functions/generateId"
+import { dispatch } from "../../editor"
+import { generateId } from "../../functions/generateId"
 import { useContext } from "react"
 import { CurrentPresentation } from '../presentationProvider/presentationProvider.tsx';
 

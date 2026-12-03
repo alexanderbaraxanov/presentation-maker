@@ -1,5 +1,6 @@
 type ButtonProps = {
     text?: string;
+    type?: string;
     imageUrl?: string;
     styleImg?: string;
     styleButton?: string;
@@ -8,7 +9,7 @@ type ButtonProps = {
 
 function Button(props: ButtonProps) {
     return (
-        <button onClick={props.onClick} className={props.styleButton}>
+        <button onClick={props.onClick} className={props.styleButton} itemType={props.type}>
             {props.text ? <span>{props.text}</span> : null}
             {props.imageUrl ? <img src={props.imageUrl} className={props.styleImg} alt="" /> : null}
         </button>

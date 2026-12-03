@@ -1,78 +1,76 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useRef } from "react";
+import { generateId } from "../../functions/generateId";
+import { useMouseDrag } from "../useMouseDrag/useMouseDrag";
 
 const MIN_SIZE = 30;
 
+type ResizeValue = { width: number; height: number };
+
+type ResizeData = {
+    objectId: string;
+    startWidth: number;
+    startHeight: number;
+    lastWidth: number;
+    lastHeight: number;
+    sessionKey: string;
+};
+
 function useResize(
     slideId: string | undefined,
-    onResize: (id: string, width: number, height: number) => void
+    zoom: number,
+    onResizeMove: (id: string, width: number, height: number) => void,
+    onResizeEnd: (id: string, width: number, height: number, mergeKey: string) => void
 ) {
-    const [isResizing, setIsResizing] = useState(false);
+    const lastResizeRef = useRef<{ objectId: string; width: number; height: number } | null>(null);
 
-    const resizeRef = useRef<{
-        objectId: string;
-        startX: number;
-        startY: number;
-        startWidth: number;
-        startHeight: number;
-    } | null>(null);
+    const drag = useMouseDrag<ResizeData>(slideId, {
+        cursor: 'nwse-resize',
+        onMove: (_e, data, delta) => {
+            const currentZoom = zoom || 1;
+            const dx = delta.dx / currentZoom;
+            const dy = delta.dy / currentZoom;
 
-    const onResizeRef = useRef(onResize);
-    onResizeRef.current = onResize;
+            const width = Math.max(MIN_SIZE, data.startWidth + dx);
+            const height = Math.max(MIN_SIZE, data.startHeight + dy);
+
+            if (width === data.lastWidth && height === data.lastHeight) return;
+            data.lastWidth = width;
+            data.lastHeight = height;
+
+            const nextResize = { objectId: data.objectId, width, height };
+            lastResizeRef.current = nextResize;
+            onResizeMove(data.objectId, width, height);
+        },
+        onEnd: (data, moved) => {
+            const latest = lastResizeRef.current;
+            if (moved && latest && latest.objectId === data.objectId) {
+                onResizeEnd(latest.objectId, latest.width, latest.height, data.sessionKey);
+            }
+            lastResizeRef.current = null;
+        },
+    });
 
     const handlerResizeStart = (
-        event: React.MouseEvent,
+        e: React.MouseEvent,
         objectId: string,
         width: number,
         height: number
     ) => {
-        if (event.button !== 0) return;
-        event.preventDefault();
+        if (e.button !== 0) return;
+        e.preventDefault();
 
-        resizeRef.current = {
+        lastResizeRef.current = null;
+        drag.start(e, {
             objectId,
-            startX: event.clientX,
-            startY: event.clientY,
             startWidth: width,
             startHeight: height,
-        };
-        setIsResizing(true);
+            lastWidth: width,
+            lastHeight: height,
+            sessionKey: `resize:${objectId}:${generateId()}`,
+        });
     };
 
-    useLayoutEffect(() => {
-        if (!isResizing) return;
-
-        const handlerMouseMove = (event: MouseEvent) => {
-            const rect = resizeRef.current;
-            if (!rect) return;
-
-            const dx = (event.clientX - rect.startX);
-            const dy = (event.clientY - rect.startY);
-
-            const width = Math.max(MIN_SIZE, rect.startWidth + dx);
-            const height = Math.max(MIN_SIZE, rect.startHeight + dy);
-
-            onResizeRef.current(rect.objectId, width, height);
-        };
-
-        const handlerMouseUp = () => {
-            setIsResizing(false);
-            resizeRef.current = null;
-        };
-
-        document.addEventListener("mousemove", handlerMouseMove);
-        document.addEventListener("mouseup", handlerMouseUp);
-        return () => {
-            document.removeEventListener("mousemove", handlerMouseMove);
-            document.removeEventListener("mouseup", handlerMouseUp);
-        };
-    }, [isResizing]);
-
-    useEffect(() => {
-        setIsResizing(false);
-        resizeRef.current = null;
-    }, [slideId]);
-
-    return { handlerResizeStart, isResizing };
+    return { handlerResizeStart, isResizing: drag.isActive };
 }
 
 export { useResize };
