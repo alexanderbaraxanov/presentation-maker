@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { undo, redo, getCanUndo, getCanRedo, addEditorChangeHandler } from "../../../../src/editor";;
+import { undo, redo, getCanUndo, getCanRedo, addEditorChangeHandler } from "../../../src/editor";;
 
 type HistoryUI = {
   canUndo: boolean;
@@ -17,10 +17,10 @@ function useHistoryUI(): HistoryUI {
             setCanUndo(getCanUndo());
             setCanRedo(getCanRedo());
         };
-            addEditorChangeHandler(sync);
-        return () => {
-        // очистка при размонтировании
-        };
+        
+        
+        sync();
+        return addEditorChangeHandler(sync);
     }, []);
 
     const onUndo = useCallback(() => {
@@ -32,3 +32,5 @@ function useHistoryUI(): HistoryUI {
     }, []);
     return { canUndo, canRedo, onUndo, onRedo };
 }
+
+export { useHistoryUI }

@@ -1,6 +1,6 @@
 .overlay {
     display: grid;
-    grid-template-rows: 30px 1fr;
+    grid-template-rows: auto 1fr;
     background-color: #020202;
 }
 
@@ -22,8 +22,8 @@
 
 .slideStyle {
     grid-row: 2;
-    height: 96.9vh;
-    width: 99vw;
+    height: 100%;
+    width: 100%;
     display: flex; 
     flex-direction: row;
     align-items: center;

@@ -9,12 +9,23 @@ import { useSelection } from "../../hooks/useSelectedObjs/useSelectedObjs.tsx";
 import { Properties } from "../SlideProperties/SlidePropeties.tsx";
 import type { FontStyle } from "../../types/objects.ts";
 import type { Slide } from "../../types/slide.ts";
+import { useHistoryUI } from "../../hooks/useHistoryUI/useHistoryUI.tsx";
+import { useHistoryHotkeys } from "../../hooks/useHistoryHotkey/useHistoryHotkey.tsx";
 
 function Workspace() {
     const presentationContext = useContext(CurrentPresentation);
     const slides = presentationContext?.presentation?.slides;
     const currentIndex = presentationContext?.previewSlideId;
     const currentSlide = slides && currentIndex !== undefined ? slides[currentIndex] : undefined;
+
+    const { onUndo, onRedo } = useHistoryUI();
+    const isPreview = Boolean(presentationContext?.isPreview);
+
+    useHistoryHotkeys({
+        onUndo,
+        onRedo,
+        enabled: !isPreview,
+    });
 
     const { selectedObjs, handlerSelecteObject, clearSelection } = useSelection(currentSlide?.id);
 

@@ -34,7 +34,7 @@ function PreviewOverlay() {
             </div>
             <div className={styles.slideStyle}>
                 <Button imageUrl={arrowLeft} styleButton={styles.button} onClick={prev}/>
-                {currentSlide ? <SlideSpace activeSlide={currentSlide} scaleSlide={1.5}/> : null}
+                {currentSlide ? <SlideSpace activeSlide={currentSlide} scaleSlide={1.6}/> : null}
                 <Button imageUrl={arrowRight} styleButton={styles.button} onClick={next} />
             </div>
         </div>

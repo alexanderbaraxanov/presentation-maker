@@ -26,6 +26,7 @@ function Menu() {
             <SpaceUpdates name="namePresentation" className={styles.menuNameSpace} type="text" plaseholder="Название презентации..."/>
             <div className={styles.menuElement}>
                 <Button text="Слайд-шоу" styleButton={styles.buttonSlideStart} imageUrl={startSlide} styleImg={styles.startSlideImg} onClick={switchMode}/>
+                <Button text="Экспорт в PDF" styleButton={styles.buttonSlideStart} />
             </div>
         </div>
     )

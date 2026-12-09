@@ -83,8 +83,8 @@ function dispatch(modifier: Modifier, params: any = null, options: DispatchOptio
 
     if (next === currentPresentation) return;
 
+    past = [...past, currentPresentation];
     future = [];
-
     currentPresentation = next;
 
     notifyChange();
