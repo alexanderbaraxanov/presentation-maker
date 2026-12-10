@@ -1,17 +1,25 @@
-import styles from "./App.module.css";
-import { Menu } from "../menu/Menu";
-import { Workspace } from "../workspace/Workspace";
-import { PreviewOverlay } from "../PreviewOverlay/PreviewOverlay";
-
-import { useContext } from "react";
-import { CurrentPresentation } from "../presentationProvider/presentationProvider.js";
+import styles from './App.module.css';
+import { Menu } from '../menu/Menu';
+import { Workspace } from '../workspace/Workspace';
+import { PreviewOverlay } from '../PreviewOverlay/PreviewOverlay';
+import { useAppDispatch, useAppSelector } from '../../store/useDispatchWithHistory';
+import { selectIsPreview, selectPresentation } from '../../store/selectors';
+import { setPreviewMode } from '../../store/slices/presentationSlice';
 
 function App() {
-    const previewMode = useContext(CurrentPresentation)?.isPreview;
+    const dispatch = useAppDispatch();
+    const presentation = useAppSelector(selectPresentation);
+    const isPreview = useAppSelector(selectIsPreview);
 
-    if (previewMode) {
+    if (!presentation) {
+        return null;
+    }
+
+    if (isPreview) {
         return (
-            <PreviewOverlay />
+        <PreviewOverlay
+            onClose={() => dispatch(setPreviewMode(false))}
+        />
         );
     }
 
@@ -20,7 +28,7 @@ function App() {
             <Menu />
             <Workspace />
         </div>
-    )
-}
+    );
+    }
 
-export {App};
+export { App };

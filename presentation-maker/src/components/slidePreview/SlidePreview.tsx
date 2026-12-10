@@ -6,8 +6,8 @@ import { getBackgroundStyle } from "./getBackgroundStyle";
 import { useDnd } from "../../hooks/useDnd/useDnd";
 import { useResize } from "../../hooks/useResize/useResize";
 import { isClickSuppressed } from "../../hooks/utils/clickGuard";
-import { dispatch } from "../../editor";
-import { moveObjectPresentation, resizeObjectPresentation } from "../../functions/objects";
+import { useDispatchWithHistory } from "../../store/useDispatchWithHistory";
+import { moveObjects, resizeObject } from "../../store/slices/presentationSlice";
 
 type SlidePreviewProps = {
     slide: Slide;
@@ -20,6 +20,7 @@ type SlidePreviewProps = {
 const NO_SELECTION: string[] = [];
 
 function SlidePreview(props: SlidePreviewProps) {
+    const dispatchWithHistory = useDispatchWithHistory();
     const selectedIds = props.selectedIds ?? NO_SELECTION;
     const isInteractive = Boolean(props.handlerSelecte);
     const [draftMoves, setDraftMoves] = useState<Record<string, { x: number; y: number }>>({});
@@ -42,8 +43,8 @@ function SlidePreview(props: SlidePreviewProps) {
             }
             setDraftMoves(nextDraft);
         },
-        (moves, mergeKey) => {
-            dispatch(moveObjectPresentation, { slideId: props.slide.id, moves }, { mergeKey });
+        (moves) => {
+            dispatchWithHistory(moveObjects({ slideId: props.slide.id, moves }));
             setDraftMoves({});
         }
     );
@@ -57,12 +58,8 @@ function SlidePreview(props: SlidePreviewProps) {
                 [objectId]: { width, height },
             }));
         },
-        (objectId, width, height, mergeKey) => {
-            dispatch(
-                resizeObjectPresentation,
-                { slideId: props.slide.id, objectId, width, height },
-                { mergeKey }
-            );
+        (objectId, width, height) => {
+            dispatchWithHistory(resizeObject({ slideId: props.slide.id, objectId, width, height }));
             setDraftResizes((prev) => {
                 const next = { ...prev };
                 delete next[objectId];
@@ -77,7 +74,7 @@ function SlidePreview(props: SlidePreviewProps) {
 
     const slideStyle = {
         ...getBackgroundStyle(props.slide.background),
-        userSelect: 'none' as const,
+        userSelect: "none" as const,
     };
 
     return (
@@ -87,46 +84,64 @@ function SlidePreview(props: SlidePreviewProps) {
                 className={styles.slidePreview}
                 style={slideStyle}
                 onClick={(e) => {
-                    if (!props.onEmptyClick || isClickSuppressed()) return;
-                    const target = e.target as HTMLElement | null;
-                    if (target?.closest('[data-slide-object="true"], [data-resize-handle="true"]')) return;
-                    props.onEmptyClick();
+                if (!props.onEmptyClick || isClickSuppressed()) return;
+                const target = e.target as HTMLElement | null;
+                if (target?.closest('[data-slide-object="true"], [data-resize-handle="true"]')) return;
+                props.onEmptyClick();
                 }}
             >
                 {props.slide.slideObjects.map((object) => {
-                    const isSelected = selectedIds.includes(object.id);
-                    const draftPos = draftMoves[object.id];
-                    const draftSize = draftResizes[object.id];
-                    const currentSize = draftSize ?? object.parametersObject.sizeObject;
+                const isSelected = selectedIds.includes(object.id);
+                const draftPos = draftMoves[object.id];
+                const draftSize = draftResizes[object.id];
+                const currentSize = draftSize ?? object.parametersObject.sizeObject;
 
-                    const renderedObject = (draftPos || draftSize)
-                        ? {
-                              ...object,
-                              parametersObject: {
-                                  ...object.parametersObject,
-                                  locationObject: draftPos ?? object.parametersObject.locationObject,
-                                  sizeObject: currentSize,
-                              },
-                          }
-                        : object;
+                const renderedObject =
+                    draftPos || draftSize
+                    ? {
+                        ...object,
+                        parametersObject: {
+                            ...object.parametersObject,
+                            locationObject: draftPos ?? object.parametersObject.locationObject,
+                            sizeObject: currentSize,
+                        },
+                        }
+                    : object;
 
-                    return (
-                        <SlideObj
-                            key={object.id}
-                            slideObject={renderedObject}
-                            isSelected={isSelected}
-                            onSelect={isInteractive ? (e, objectId) => {
+                return (
+                    <SlideObj
+                        key={object.id}
+                        slideObject={renderedObject}
+                        isSelected={isSelected}
+                        onSelect={
+                            isInteractive
+                            ? (e, objectId) => {
                                 if (isClickSuppressed()) return;
                                 props.handlerSelecte?.(e, objectId);
-                            } : undefined}
-                            onMouseDown={isInteractive ? (e: React.MouseEvent) => {
+                                }
+                            : undefined
+                        }
+                        onMouseDown={
+                            isInteractive
+                            ? (e: React.MouseEvent) => {
                                 dnd.handlerMouseDown(e, object.id);
-                            } : undefined}
-                            onResizeStart={isInteractive ? (e: React.MouseEvent) => {
-                                resize.handlerResizeStart(e, object.id, currentSize.width, currentSize.height);
-                            } : undefined}
-                        />
-                    );
+                                }
+                            : undefined
+                        }
+                        onResizeStart={
+                            isInteractive
+                            ? (e: React.MouseEvent) => {
+                                resize.handlerResizeStart(
+                                    e,
+                                    object.id,
+                                    currentSize.width,
+                                    currentSize.height
+                                );
+                                }
+                            : undefined
+                        }
+                    />
+                );
                 })}
             </div>
         </div>

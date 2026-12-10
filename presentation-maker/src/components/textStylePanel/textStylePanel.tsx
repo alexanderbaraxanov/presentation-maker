@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
-import { dispatch } from "../../editor";
-import { updateTextObjectStyle } from "../../functions/objects";
+import { useDispatchWithHistory } from "../../store/useDispatchWithHistory";
+import { updateTextObjectStyle } from "../../store/slices/presentationSlice";
 import type { FontStyle, TextObject } from "../../types/objects";
 
 const MIN_FONT_SIZE = 8;
@@ -26,6 +26,7 @@ function TextStylePanel({
     commitRef,
     onPreviewStyleChange,
 }: TextStylePanelProps) {
+    const dispatchWithHistory = useDispatchWithHistory();
     const style = textObject.contentObject.style;
     const initialSize = clampFontSize(style.fontSize ?? 23);
 
@@ -71,8 +72,7 @@ function TextStylePanel({
                 fontSize: next.fontSize,
                 fontColor: next.fontColor,
             });
-        },
-        [onPreviewStyleChange, textObject.id]
+        }, [onPreviewStyleChange, textObject.id]
     );
 
     const flushChanges = useCallback(() => {
@@ -81,16 +81,18 @@ function TextStylePanel({
         if (!current.isDirty) return;
 
         current.isDirty = false;
-        dispatch(updateTextObjectStyle, {
-            slideId,
-            objectId: textObject.id,
-            style: {
-                fontFamily: current.fontFamily,
-                fontSize: current.fontSize,
-                fontColor: current.fontColor,
-            },
-        });
-    }, [onPreviewStyleChange, slideId, textObject.id]);
+        dispatchWithHistory(
+            updateTextObjectStyle({
+                slideId,
+                objectId: textObject.id,
+                style: {
+                    fontFamily: current.fontFamily,
+                    fontSize: current.fontSize,
+                    fontColor: current.fontColor,
+                },
+            })
+        );
+    }, [dispatchWithHistory, onPreviewStyleChange, slideId, textObject.id]);
 
     useEffect(() => {
         if (!commitRef) return;

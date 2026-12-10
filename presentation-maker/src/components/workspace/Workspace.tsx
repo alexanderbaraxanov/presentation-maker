@@ -2,8 +2,13 @@ import styles from "./Workspace.module.css";
 import { SlideSpace } from "../slideSpace/SlideSpace";
 import { ToolBar } from "../toolBar/ToolBar";
 import { SlideList } from "../slideList/SlideList";
-import { useCallback, useContext, useMemo, useRef, useState } from "react";
-import { CurrentPresentation } from "../presentationProvider/presentationProvider.tsx";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { useAppSelector } from "../../store/useDispatchWithHistory.ts";
+import {
+    selectIsPreview,
+    selectPreviewSlideId,
+    selectSlides,
+} from "../../store/selectors";
 import { useDeleteSelectedObjs } from "../../hooks/useDeleteSelectedObjs/useDeleteSelectedObjs.tsx";
 import { useSelection } from "../../hooks/useSelectedObjs/useSelectedObjs.tsx";
 import { Properties } from "../SlideProperties/SlidePropeties.tsx";
@@ -13,13 +18,12 @@ import { useHistoryUI } from "../../hooks/useHistoryUI/useHistoryUI.tsx";
 import { useHistoryHotkeys } from "../../hooks/useHistoryHotkey/useHistoryHotkey.tsx";
 
 function Workspace() {
-    const presentationContext = useContext(CurrentPresentation);
-    const slides = presentationContext?.presentation?.slides;
-    const currentIndex = presentationContext?.previewSlideId;
-    const currentSlide = slides && currentIndex !== undefined ? slides[currentIndex] : undefined;
+    const slides = useAppSelector(selectSlides);
+    const currentIndex = useAppSelector(selectPreviewSlideId);
+    const isPreview = useAppSelector(selectIsPreview);
+    const currentSlide = slides[currentIndex];
 
     const { onUndo, onRedo } = useHistoryUI();
-    const isPreview = Boolean(presentationContext?.isPreview);
 
     useHistoryHotkeys({
         onUndo,
@@ -31,9 +35,7 @@ function Workspace() {
 
     const selectedIds = useMemo(() => {
         if (!currentSlide) return [];
-        return selectedObjs.filter((id) =>
-            currentSlide.slideObjects.some((obj) => obj.id === id)
-        );
+        return selectedObjs.filter((id) => currentSlide.slideObjects.some((obj) => obj.id === id));
     }, [selectedObjs, currentSlide]);
 
     useDeleteSelectedObjs(currentSlide?.id, selectedIds, clearSelection);
@@ -41,8 +43,13 @@ function Workspace() {
     const commitTextStyleRef = useRef<(() => void) | null>(null);
     const commitBackgroundRef = useRef<(() => void) | null>(null);
 
-    const [previewTextStyle, setPreviewTextStyle] = useState<{objectId: string, style: FontStyle} | null>(null);
-    const [previewBackground, setPreviewBackground] = useState<Slide["background"] | undefined>(undefined);
+    const [previewTextStyle, setPreviewTextStyle] = useState<{
+        objectId: string;
+        style: FontStyle;
+    } | null>(null);
+    const [previewBackground, setPreviewBackground] = useState<Slide["background"] | undefined>(
+        undefined
+    );
 
     const handlePreviewStyleChange = useCallback(
         (objectId: string, nextStyle: FontStyle | null) => {
@@ -54,22 +61,22 @@ function Workspace() {
         if (!currentSlide) return undefined;
 
         let nextObjects;
-        if(previewTextStyle) {
+        if (previewTextStyle) {
             nextObjects = currentSlide.slideObjects.map((obj) => {
                 if (obj.id !== previewTextStyle.objectId || obj.type !== "text") {
-                    return obj;
+                return obj;
                 }
                 return {
-                    ...obj,
-                    contentObject: {
-                        ...obj.contentObject,
-                        style: {
-                            ...obj.contentObject.style,
-                            ...previewTextStyle.style,
-                        },
+                ...obj,
+                contentObject: {
+                    ...obj.contentObject,
+                    style: {
+                    ...obj.contentObject.style,
+                    ...previewTextStyle.style,
                     },
+                },
                 };
-            })
+            });
         } else {
             nextObjects = currentSlide.slideObjects;
         }
@@ -97,9 +104,9 @@ function Workspace() {
                         scaleSlide={1}
                         selectedIds={selectedIds}
                         handlerSelecte={(e, objectId) => {
-                            (document.activeElement as HTMLElement | null)?.blur?.();
-                            commitTextStyleRef.current?.();
-                            handlerSelecteObject(e, objectId);
+                        (document.activeElement as HTMLElement | null)?.blur?.();
+                        commitTextStyleRef.current?.();
+                        handlerSelecteObject(e, objectId);
                         }}
                         onEmptyClick={handleEmptyClick}
                     />

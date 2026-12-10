@@ -1,32 +1,47 @@
-import styles from "./SlideList.module.css"
-import arrowRight from "../../assets/arrowRight.svg"
-import arrowLeft from "../../assets/arrowLeft.svg"
-import plus from "../../assets/plus.svg"
-import { Button } from "../button/Button"
-import { addSlide } from "../../functions/slide"
-import { SlidePreview } from "../slidePreview/SlidePreview"
-import { dispatch } from "../../editor"
-import { generateId } from "../../functions/generateId"
-import { useContext } from "react"
-import { CurrentPresentation } from '../presentationProvider/presentationProvider.tsx';
+import styles from './SlideList.module.css';
+import arrowRight from '../../assets/arrowRight.svg';
+import arrowLeft from '../../assets/arrowLeft.svg';
+import plus from '../../assets/plus.svg';
+import { Button } from '../button/Button';
+import { SlidePreview } from '../slidePreview/SlidePreview';
+import { generateId } from '../../functions/generateId';
+import { useAppDispatch, useAppSelector, useDispatchWithHistory } from '../../store/useDispatchWithHistory';
+import { selectSlides } from '../../store/selectors';
+import {
+  addSlide,
+  nextPreviewSlide,
+  prevPreviewSlide,
+} from '../../store/slices/presentationSlice';
 
 function SlideList() {
-    const presentationContext = useContext(CurrentPresentation)
-    const next = presentationContext?.nextSlide;
-    const prev = presentationContext?.prevSlide;
-    const slides = presentationContext?.presentation?.slides;
+    const dispatch = useAppDispatch();
+    const dispatchWithHistory = useDispatchWithHistory();
+    const slides = useAppSelector(selectSlides);
 
-    const listItems = slides?.map((slide) => (<SlidePreview key={slide.id} slide={slide} zoom={0.1} />))
+    const listItems = slides.map((slide) => (
+        <SlidePreview key={slide.id} slide={slide} zoom={0.1} />
+    ));
+
     return (
         <div className={styles.slideListSpace}>
-            <Button imageUrl={arrowLeft} styleButton={styles.button} onClick={prev} />
-            <div className={styles.slideList}>
-                {listItems}
-            </div>
-            <Button imageUrl={plus} styleButton={styles.button} onClick={() => {dispatch(addSlide, {id: generateId(), name: 'slide'})}} />
-            <Button imageUrl={arrowRight} styleButton={styles.button} onClick={next} />
+        <Button
+            imageUrl={arrowLeft}
+            styleButton={styles.button}
+            onClick={() => dispatch(prevPreviewSlide())}
+        />
+        <div className={styles.slideList}>{listItems}</div>
+        <Button
+            imageUrl={plus}
+            styleButton={styles.button}
+            onClick={() => dispatchWithHistory(addSlide({ newSlideId: generateId(), slideName: 'slide' }))}
+        />
+        <Button
+            imageUrl={arrowRight}
+            styleButton={styles.button}
+            onClick={() => dispatch(nextPreviewSlide())}
+        />
         </div>
-    )
+    );
 }
 
-export { SlideList }
+export { SlideList };

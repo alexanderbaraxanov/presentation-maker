@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { dispatch } from "../../editor";
+import { useDispatchWithHistory } from "../../store/useDispatchWithHistory";
 import {
     clearSlideBackground,
     setSlideBackgroundColor,
     setSlideBackgroundGradient,
     setSlideBackgroundImage,
-} from "../../functions/slide";
+} from "../../store/slices/presentationSlice";
 import type { Slide } from "../../types/slide";
 import { useImageFileInput } from "../useImageFileInput/useImageFileInput";
 
@@ -29,6 +29,7 @@ const DEFAULT_GRADIENT: GradientParams = {
 };
 
 function useSlideBackground(slide?: Slide, hasSelectedObjects = false) {
+    const dispatchWithHistory = useDispatchWithHistory();
     const [isPanelOpen, setIsPanelOpen] = useState(false);
     const [color, setColor] = useState("#ffffff");
     const [gradient, setGradient] = useState<GradientParams>(DEFAULT_GRADIENT);
@@ -50,25 +51,25 @@ function useSlideBackground(slide?: Slide, hasSelectedObjects = false) {
 
         if (!slide?.background) return;
         if (slide.background.type === "color") {
-            setColor(slide.background.color);
-            draftRef.current.color = slide.background.color;
+        setColor(slide.background.color);
+        draftRef.current.color = slide.background.color;
         } else if (slide.background.type === "gradient") {
-            const nextGradient: GradientParams = {
-                type: slide.background.gradientType ?? "linear",
-                colors: [
-                    slide.background.colors[0] ?? "#ff7e5f",
-                    slide.background.colors[1] ?? "#feb47b",
-                ],
-                angle: slide.background.angle ?? 90,
-            };
-            setGradient(nextGradient);
-            draftRef.current.gradient = nextGradient;
+        const nextGradient: GradientParams = {
+            type: slide.background.gradientType ?? "linear",
+            colors: [
+            slide.background.colors[0] ?? "#ff7e5f",
+            slide.background.colors[1] ?? "#feb47b",
+            ],
+            angle: slide.background.angle ?? 90,
+        };
+        setGradient(nextGradient);
+        draftRef.current.gradient = nextGradient;
         }
     }, [slide]);
 
     useEffect(() => {
         if (hasSelectedObjects) {
-            setIsPanelOpen(false);
+        setIsPanelOpen(false);
         }
     }, [hasSelectedObjects]);
 
@@ -76,24 +77,28 @@ function useSlideBackground(slide?: Slide, hasSelectedObjects = false) {
         if (!slideId || !draftRef.current.dirtyColor) return;
         draftRef.current.dirtyColor = false;
         setDraftMode("none");
-        dispatch(setSlideBackgroundColor, {
+        dispatchWithHistory(
+        setSlideBackgroundColor({
             slideId,
             color: draftRef.current.color,
-        });
-    }, [slideId]);
+        })
+        );
+    }, [slideId, dispatchWithHistory]);
 
     const commitGradient = useCallback(() => {
         if (!slideId || !draftRef.current.dirtyGradient) return;
         draftRef.current.dirtyGradient = false;
         setDraftMode("none");
         const current = draftRef.current.gradient;
-        dispatch(setSlideBackgroundGradient, {
+        dispatchWithHistory(
+        setSlideBackgroundGradient({
             slideId,
             gradientType: current.type,
             colors: current.colors,
             angle: current.angle,
-        });
-    }, [slideId]);
+        })
+        );
+    }, [slideId, dispatchWithHistory]);
 
     const commitBackground = useCallback(() => {
         commitColor();
@@ -102,11 +107,11 @@ function useSlideBackground(slide?: Slide, hasSelectedObjects = false) {
 
     const onImageLoaded = useCallback(
         (src: string) => {
-            if (!slideId) return;
-            setDraftMode("none");
-            dispatch(setSlideBackgroundImage, { slideId, src });
+        if (!slideId) return;
+        setDraftMode("none");
+        dispatchWithHistory(setSlideBackgroundImage({ slideId, src }));
         },
-        [slideId]
+        [slideId, dispatchWithHistory]
     );
 
     const imageInput = useImageFileInput({
@@ -123,9 +128,9 @@ function useSlideBackground(slide?: Slide, hasSelectedObjects = false) {
 
     const changeGradient = (patch: Partial<GradientParams>) => {
         const next: GradientParams = {
-            ...draftRef.current.gradient,
-            ...patch,
-            colors: patch.colors ? ([...patch.colors] as [string, string]) : draftRef.current.gradient.colors,
+        ...draftRef.current.gradient,
+        ...patch,
+        colors: patch.colors ? ([...patch.colors] as [string, string]) : draftRef.current.gradient.colors,
         };
         draftRef.current.gradient = next;
         draftRef.current.dirtyGradient = true;
@@ -140,20 +145,20 @@ function useSlideBackground(slide?: Slide, hasSelectedObjects = false) {
         setDraftMode("none");
         setColor("#ffffff");
         draftRef.current.color = "#ffffff";
-        dispatch(clearSlideBackground, { slideId });
+        dispatchWithHistory(clearSlideBackground({ slideId }));
     };
 
     const previewBackground =
         draftMode === "color"
-            ? ({ type: "color", color } as Slide["background"])
-            : draftMode === "gradient"
-              ? ({
-                    type: "gradient",
-                    gradientType: gradient.type,
-                    colors: gradient.colors,
-                    angle: gradient.angle,
-                } as Slide["background"])
-              : undefined;
+        ? ({ type: "color", color } as Slide["background"])
+        : draftMode === "gradient"
+            ? ({
+                type: "gradient",
+                gradientType: gradient.type,
+                colors: gradient.colors,
+                angle: gradient.angle,
+            } as Slide["background"])
+            : undefined;
 
     return {
         isPanelOpen,
