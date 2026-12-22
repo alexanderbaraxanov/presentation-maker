@@ -22,13 +22,67 @@
     scrollbar-width: none;
 }
 
-.slideItem {
-    flex-shrink: 0; 
-}
-
 .button {
     background: rgba(237, 223, 205, 1);
     display: flex;
     padding: 10px;
     flex-shrink: 0;
+}
+
+.slideItem {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    padding: 4px;
+    border-radius: 6px;
+    cursor: grab;
+    border: 2px solid transparent;
+}
+
+.slideItemActive {
+    border-color: rgb(230, 142, 35);
+    background: rgba(226, 190, 128, 0.08);
+}
+
+.slideItemDragging {
+    opacity: 0.55;
+    cursor: grabbing;
+}
+
+.slideItemDropTarget {
+    border-left-color: #d17504;
+}
+
+.slideThumb {
+    pointer-events: none;
+}
+
+.slideControls {
+    display: flex;
+    gap: 4px;
+}
+
+.miniBtn,
+.miniBtnDelete {
+    font-size: 12px;
+    line-height: 1;
+    padding: 2px 6px;
+    border-radius: 4px;
+    cursor: pointer;
+    background: rgb(230, 142, 35);;
+    color: #ffffff;
+}
+
+.miniBtn:disabled,
+.miniBtnDelete:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.miniBtnDelete:hover:not(:disabled) {
+    background: #de3636;
+    color: #ffffff;
 }

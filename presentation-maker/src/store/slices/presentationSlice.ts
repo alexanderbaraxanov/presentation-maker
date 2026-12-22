@@ -46,7 +46,15 @@ const presentationSlice = createSlice({
         state.isPreview = action.payload;
         if (!action.payload) {
             state.previewSlideId = 0;
-    }
+        }
+    },
+    restorePresentation: (
+        state,
+        action: PayloadAction<{ presentation: Presentation; previewSlideId: number }>
+    ) => {
+        state.presentation = action.payload.presentation;
+        const maxIndex = Math.max(0, action.payload.presentation.slides.length - 1);
+        state.previewSlideId = Math.min(Math.max(0, action.payload.previewSlideId), maxIndex);
     },
     togglePreviewMode: (state) => {
         state.isPreview = !state.isPreview;
@@ -215,6 +223,7 @@ const presentationSlice = createSlice({
 export const {
     setPresentation,
     setPreviewMode,
+    restorePresentation,
     setPreviewSlideIndex,
     setSlideBackgroundColor,
     setSlideBackgroundGradient,

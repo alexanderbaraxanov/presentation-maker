@@ -22,27 +22,35 @@ function removeSlide(presentation: Presentation, slideIds: string[]): Presentati
     const newSlides = presentation.slides.filter((slide) => {
         return !slideIds.includes(slide.id);
     });
+    if (newSlides.length === 0) {
+        return presentation;
+    }
     return {
         ...presentation,
         slides: newSlides,
-    }   
+    };
 }
 
 function moveSlide(presentation: Presentation, slideId: string, newIndex: number): Presentation {
-    const slideIndex = presentation.slides.findIndex((slide) => {
-        return slide.id === slideId
-    }); 
+    const slideIndex = presentation.slides.findIndex((slide) => slide.id === slideId);
 
-    if ((newIndex < 0 || newIndex >= presentation.slides.length) || (newIndex === slideIndex)) {
+    if (
+        slideIndex === -1 ||
+        newIndex < 0 ||
+        newIndex >= presentation.slides.length ||
+        newIndex === slideIndex
+    ) {
         return presentation;
     }
 
-    const updatedSlides = presentation.slides.toSpliced(slideIndex, 1).toSpliced(newIndex, 0, presentation.slides[slideIndex]);
-    
+    const updatedSlides = presentation.slides
+        .toSpliced(slideIndex, 1)
+        .toSpliced(newIndex, 0, presentation.slides[slideIndex]);
+
     return {
         ...presentation,
         slides: updatedSlides,
-    }
+    };
 }
 
 function duplicateSlide(presentation: Presentation, slideId: string, newSlideId: string): Presentation {

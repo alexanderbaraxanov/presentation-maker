@@ -10,14 +10,16 @@ type HistoryHotkeysParams = {
 function useHistoryHotkeys({ onUndo, onRedo, enabled = true }: HistoryHotkeysParams) {
     useKeydown((e) => {
         if (isTypingTarget(e.target)) return;
+        if (!(e.ctrlKey || e.metaKey)) return;
 
-        if (!e.ctrlKey) return;
-
-        const key = e.key.toLowerCase();
-        if (key === "z") {
+        if (e.code === "KeyZ") {
             e.preventDefault();
-            onUndo();
-        } else if (key === "y") {
+            if (e.shiftKey) {
+                onRedo();
+            } else {
+                onUndo();
+            }
+        } else if (e.code === "KeyY") {
             e.preventDefault();
             onRedo();
         }
