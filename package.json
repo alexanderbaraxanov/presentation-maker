@@ -12,5 +12,9 @@
     "tsx": "^4.23.13",
     "typescript": "^7.0.2",
     "vitest": "^5.0.0"
+  },
+  "dependencies": {
+    "@reduxjs/toolkit": "^2.16.0",
+    "react-redux": "^9.3.1"
   }
 }
